@@ -6,6 +6,8 @@ ChangeLog
 -------------------
 
 - BUGFIX [code]: reject the service call promise directly when encoding the request fails, as it previously leaked the response subscription and later raised an unhandled "communication timeout" rejection
+- UPDATE [infr, othr]: upgrade NPM dependencies, refresh the "vite" and "@typescript-eslint/typescript-estree" patches, and import the D2 diagram renderer from "@d2lang/d2"
+- UPDATE [docs, infr]: upgrade the D2 diagram sources to the newer syntax ("layout: sequence", "edge-group") and regenerate the SVG diagrams
 - REFACTOR [code]: resolve the parameters of the overloaded event/service/source/sink registration methods through a single shared helper, so the object-based and positional API cannot drift apart
 
 1.4.28 (2026-08-22)
