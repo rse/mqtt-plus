@@ -69,7 +69,7 @@ pattern read      example/server/+/service-call-response/%c
 
 topic   read      example/client/+/service-call-request/any
 pattern read      example/client/+/service-call-request/%c
-pattern write     example/client/+/service-call-response/+
+topic   write     example/client/+/service-call-response/+
 
 #   ---- source fetch ----
 
@@ -87,7 +87,7 @@ pattern read      example/server/+/sink-push-response/%c
 
 topic   read      example/client/+/sink-push-request/any
 pattern read      example/client/+/sink-push-request/%c
-pattern write     example/client/+/sink-push-response/+
+topic   write     example/client/+/sink-push-response/+
 
 #   ==== server/authenticated ACL ====
 
@@ -108,7 +108,7 @@ topic   read      example/server/+/service-call-request/any
 topic   read      $share/server/example/server/+/service-call-request/any
 pattern read      example/server/+/service-call-request/%c
 pattern read      $share/server/example/server/+/service-call-request/%c
-pattern write     example/server/+/service-call-response/+
+topic   write     example/server/+/service-call-response/+
 
 topic   write     example/client/+/service-call-request/+
 pattern read      example/client/+/service-call-response/%c
