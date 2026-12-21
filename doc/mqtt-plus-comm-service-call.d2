@@ -1,5 +1,5 @@
 
-shape: sequence_diagram
+layout: sequence
 
 client: "Client"
 broker: "Broker"
@@ -8,10 +8,12 @@ server: "Server"
 broker.class: brown
 
 register("foo/bar") {
+    shape: edge-group
     server -> broker: "op: subscribe\ntopic: foo/bar/service-call-request/any"
 }
 
 call("foo/bar") {
+    shape: edge-group
     client -> broker: "op: subscribe\ntopic: foo/bar/service-call-response/XXX"
     client -> broker: "op: publish\ntopic: foo/bar/service-call-request/any\ndata: Service-Call-Request"
     broker -> server: "op: publish\ntopic: foo/bar/service-call-request/any\ndata: Service-Call-Request"

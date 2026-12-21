@@ -1,4 +1,4 @@
-shape: sequence_diagram
+layout: sequence
 
 client: "Client"
 broker: "Broker"
@@ -7,10 +7,12 @@ server: "Server"
 broker.class: brown
 
 sink("foo/bar") {
+    shape: edge-group
     server -> broker: "op: subscribe\ntopic: foo/bar/sink-push-request/any"
 }
 
 push("foo/bar") {
+    shape: edge-group
     client -> broker: "op: subscribe\ntopic: foo/bar/sink-push-response/XXX"
     client -> broker: "op: publish\ntopic: foo/bar/sink-push-request/any\ndata: Sink-Push-Request"
     broker -> server: "op: publish\ntopic: foo/bar/sink-push-request/any\ndata: Sink-Push-Request"

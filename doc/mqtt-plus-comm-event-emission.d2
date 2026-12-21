@@ -1,5 +1,5 @@
 
-shape: sequence_diagram
+layout: sequence
 
 client: "Client"
 broker: "Broker"
@@ -8,10 +8,12 @@ server: "Server"
 broker.class: brown
 
 subscribe("foo/bar"): {
+    shape: edge-group
     server -> broker: "op: subscribe\ntopic: foo/bar/event-emission/any"
 }
 
 emit("foo/bar"): {
+    shape: edge-group
     client -> broker: "op: publish\ntopic: foo/bar/event-emission/any\ndata: Event-Emission"
     broker -> server: "op: publish\ntopic: foo/bar/event-emission/any\ndata: Event-Emission"
 }

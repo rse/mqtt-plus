@@ -1,4 +1,4 @@
-shape: sequence_diagram
+layout: sequence
 
 client: "Client"
 broker: "Broker"
@@ -7,10 +7,12 @@ server: "Server"
 broker.class: brown
 
 source("foo/bar") {
+    shape: edge-group
     server -> broker: "op: subscribe\ntopic: foo/bar/source-fetch-request/any"
 }
 
 fetch("foo/bar") {
+    shape: edge-group
     client -> broker: "op: subscribe\ntopic: foo/bar/source-fetch-response/XXX"
     client -> broker: "op: publish\ntopic: foo/bar/source-fetch-request/any\ndata: Source-Fetch-Request"
     broker -> server: "op: publish\ntopic: foo/bar/source-fetch-request/any\ndata: Source-Fetch-Request"
