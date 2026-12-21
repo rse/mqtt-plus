@@ -205,8 +205,9 @@ function runUnroll (isAsync: boolean, spool?: Spool): Promise<void> | void {
 type ErrorSuppressing = Error & { suppressed?: Error }
 
 /*  helper function for settling the epilog of "run": run the finally code
-    isolated, unroll the spool, and preserve a pending error by attaching a
-    failing finally code to it as a suppressed error instead of discarding it  */
+    isolated, unroll the spool on failure, and preserve a pending error by
+    attaching a failing finally code to it as a suppressed error instead of
+    discarding it  */
 function runSettle (isAsync: false,   pending: ErrorSuppressing | undefined, spool?: Spool, onfinally?: () => void,                  description?: string): void
 function runSettle (isAsync: true,    pending: ErrorSuppressing | undefined, spool?: Spool, onfinally?: () => Promise<void> | void,  description?: string): Promise<void>
 function runSettle (isAsync: boolean, pending: ErrorSuppressing | undefined, spool?: Spool, onfinally?: () => Promise<void> | void,  description?: string): Promise<void> | void {
@@ -371,36 +372,16 @@ export function run<T> (
         onfinally   = args[0].onfinally
         oncleanup   = args[0].oncleanup
     }
-    else if (typeof args[0] === "string") {
-        description = args[0]
-        if (args[1] instanceof Spool || (args[1] === undefined && typeof args[2] === "function")) {
-            spool       = args[1]
-            action      = args[2]
-            oncatch     = args[3]
-            onfinally   = args[4]
-            oncleanup   = args[5]
-        }
-        else {
-            action      = args[1]
-            oncatch     = args[2]
-            onfinally   = args[3]
-            oncleanup   = args[4]
-        }
-    }
     else {
-        if (args[0] instanceof Spool || (args[0] === undefined && typeof args[1] === "function")) {
-            spool       = args[0]
-            action      = args[1]
-            oncatch     = args[2]
-            onfinally   = args[3]
-            oncleanup   = args[4]
-        }
-        else {
-            action      = args[0]
-            oncatch     = args[1]
-            onfinally   = args[2]
-            oncleanup   = args[3]
-        }
+        let i = 0
+        if (typeof args[i] === "string")
+            description = args[i++]
+        if (args[i] instanceof Spool || (args[i] === undefined && typeof args[i + 1] === "function"))
+            spool = args[i++]
+        action      = args[i]
+        oncatch     = args[i + 1]
+        onfinally   = args[i + 2]
+        oncleanup   = args[i + 3]
     }
 
     /*  sanity check spool/oncleanup scenario  */

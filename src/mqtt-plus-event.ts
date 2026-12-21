@@ -211,10 +211,6 @@ export class EventTrait<T extends APISchema = APISchema> extends AuthTrait<T> {
         },
         ...args:       any[]
     ): Promise<void> | { topic: string, payload: string | Uint8Array, options: IClientPublishOptions } {
-        /*  sanity check lifecycle  */
-        if (this.destroyed)
-            throw new Error("emit: instance already destroyed")
-
         /*  determine actual parameters  */
         let name:      K
         let params:    Parameters<T[K]>
@@ -237,26 +233,33 @@ export class EventTrait<T extends APISchema = APISchema> extends AuthTrait<T> {
             params   = args as Parameters<T[K]>
         }
 
-        /*  generate unique request id  */
-        const requestId = nanoid()
-
-        /*  generate encoded message  */
-        const auth      = this.authenticate()
-        const metaStore = this.metaStore(meta)
-        const request   = this.msg.makeEventEmission(requestId, name, params,
-            this.options.id, receiver, auth, metaStore)
-        const message   = this.codec.encode(request)
-
-        /*  generate corresponding MQTT topic  */
-        const topic = this.options.topicMake(name, "event-emission", receiver)
+        /*  generate encoded message and corresponding MQTT topic  */
+        const prepare = () => {
+            if (this.destroyed)
+                throw new Error("emit: instance already destroyed")
+            const requestId = nanoid()
+            const auth      = this.authenticate()
+            const metaStore = this.metaStore(meta)
+            const request   = this.msg.makeEventEmission(requestId, name, params,
+                this.options.id, receiver, auth, metaStore)
+            const message   = this.codec.encode(request)
+            const topic     = this.options.topicMake(name, "event-emission", receiver)
+            return { topic, message }
+        }
 
         /*  produce result  */
-        if (dry)
+        if (dry) {
             /*  return publish information  */
+            const { topic, message } = prepare()
             return { topic, payload: message, options: { qos: 2, ...options } }
-        else
-            /*  publish message to MQTT topic  */
-            return run(`publish event as MQTT message to topic "${topic}"`, () =>
-                this.publishToTopic(topic, message, { qos: 2, ...options }))
+        }
+        else {
+            /*  publish message to MQTT topic (asynchronously, so all failures reject)  */
+            return (async () => {
+                const { topic, message } = prepare()
+                await run(`publish event as MQTT message to topic "${topic}"`, () =>
+                    this.publishToTopic(topic, message, { qos: 2, ...options }))
+            })()
+        }
     }
 }

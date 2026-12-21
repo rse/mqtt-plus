@@ -32,6 +32,7 @@ import { VERSION, MIN_VERSION,
 /*  re-export most important types  */
 export type *             from "./mqtt-plus-api"
 export type *             from "./mqtt-plus-info"
+export type { LogEvent }  from "./mqtt-plus-trace"
 
 /*  export the default API class (as the sole export of this module, as an
     additional named run-time export would force CJS/UMD consumers into

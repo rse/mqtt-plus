@@ -450,7 +450,7 @@ class Msg {
             throw new Error(`protocol version mismatch (expected version ${MIN_VERSION}...${VERSION}, got version ${obj.version})`)
 
         /*  helper function for Valibot-based validation  */
-        const parseObject = <R>(obj: unknown, name: string, schema: v.BaseSchema<any, any, any>): R => {
+        const parseObject = <S extends v.GenericSchema>(obj: unknown, name: string, schema: S): v.InferOutput<S> => {
             const res = v.safeParse(schema, obj)
             if (!res.success) {
                 const issues = res.issues.map((issue) => issue.message).join("; ")
@@ -463,55 +463,55 @@ class Msg {
         if (typeof obj.type !== "string")
             throw new Error("invalid object: missing or invalid \"type\" field")
         if (obj.type === "event-emission") {
-            const out = parseObject<EventEmission>(obj, "EventEmission", EventEmissionSchema)
+            const out = parseObject(obj, "EventEmission", EventEmissionSchema)
             return this.makeEventEmission(out.id, out.name, out.params, out.sender, out.receiver,
                 out.auth, out.meta)
         }
         else if (obj.type === "service-call-request") {
-            const out = parseObject<ServiceCallRequest>(obj, "ServiceCallRequest", ServiceCallRequestSchema)
+            const out = parseObject(obj, "ServiceCallRequest", ServiceCallRequestSchema)
             return this.makeServiceCallRequest(out.id, out.name, out.params, out.sender, out.receiver,
                 out.auth, out.meta, out.qos)
         }
         else if (obj.type === "service-call-response") {
-            const out = parseObject<ServiceCallResponse>(obj, "ServiceCallResponse", ServiceCallResponseSchema)
+            const out = parseObject(obj, "ServiceCallResponse", ServiceCallResponseSchema)
             return this.makeServiceCallResponse(out.id, out.name, out.result, out.error, out.sender, out.receiver)
         }
         else if (obj.type === "sink-push-request") {
-            const out = parseObject<SinkPushRequest>(obj, "SinkPushRequest", SinkPushRequestSchema)
+            const out = parseObject(obj, "SinkPushRequest", SinkPushRequestSchema)
             return this.makeSinkPushRequest(out.id, out.name, out.params, out.sender, out.receiver,
                 out.auth, out.meta, out.qos)
         }
         else if (obj.type === "sink-push-response") {
-            const out = parseObject<SinkPushResponse>(obj, "SinkPushResponse", SinkPushResponseSchema)
+            const out = parseObject(obj, "SinkPushResponse", SinkPushResponseSchema)
             return this.makeSinkPushResponse(out.id, out.name, out.error, out.sender, out.receiver,
                 out.credit)
         }
         else if (obj.type === "sink-push-chunk") {
-            const out = parseObject<SinkPushChunk>(obj, "SinkPushChunk", SinkPushChunkSchema)
+            const out = parseObject(obj, "SinkPushChunk", SinkPushChunkSchema)
             return this.makeSinkPushChunk(out.id, out.name, out.chunk, out.error,
                 out.final, out.sender, out.receiver)
         }
         else if (obj.type === "sink-push-credit") {
-            const out = parseObject<SinkPushCredit>(obj, "SinkPushCredit", SinkPushCreditSchema)
+            const out = parseObject(obj, "SinkPushCredit", SinkPushCreditSchema)
             return this.makeSinkPushCredit(out.id, out.name, out.credit, out.sender, out.receiver)
         }
         else if (obj.type === "source-fetch-request") {
-            const out = parseObject<SourceFetchRequest>(obj, "SourceFetchRequest", SourceFetchRequestSchema)
+            const out = parseObject(obj, "SourceFetchRequest", SourceFetchRequestSchema)
             return this.makeSourceFetchRequest(out.id, out.name, out.params, out.sender, out.receiver,
                 out.auth, out.meta, out.credit, out.qos)
         }
         else if (obj.type === "source-fetch-response") {
-            const out = parseObject<SourceFetchResponse>(obj, "SourceFetchResponse", SourceFetchResponseSchema)
+            const out = parseObject(obj, "SourceFetchResponse", SourceFetchResponseSchema)
             return this.makeSourceFetchResponse(out.id, out.name, out.error, out.sender, out.receiver,
                 out.meta)
         }
         else if (obj.type === "source-fetch-chunk") {
-            const out = parseObject<SourceFetchChunk>(obj, "SourceFetchChunk", SourceFetchChunkSchema)
+            const out = parseObject(obj, "SourceFetchChunk", SourceFetchChunkSchema)
             return this.makeSourceFetchChunk(out.id, out.name, out.chunk, out.error,
                 out.final, out.sender, out.receiver)
         }
         else if (obj.type === "source-fetch-credit") {
-            const out = parseObject<SourceFetchCredit>(obj, "SourceFetchCredit", SourceFetchCreditSchema)
+            const out = parseObject(obj, "SourceFetchCredit", SourceFetchCreditSchema)
             return this.makeSourceFetchCredit(out.id, out.name, out.credit, out.sender, out.receiver)
         }
         else

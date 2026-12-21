@@ -134,12 +134,15 @@ function chunkToBuffer (chunk: unknown): Uint8Array {
 /*  Readable stream that eagerly tees pushed data into
     an internal buffer without consuming the readable side  */
 export class ReadableTee extends Readable {
+    /*  internal state  */
     private _chunks:    Uint8Array[] = []
     private _collecting = true
     private _onRead?:   (size: number) => void
     private _resolve!:  (value: Uint8Array) => void
     private _reject!:   (reason: Error) => void
     readonly buffer:    Promise<Uint8Array>
+
+    /*  initialization  */
     constructor (opts?: ReadableOptions & { read?: (size: number) => void }) {
         const onRead = opts?.read
         super({ ...opts, read: () => {} })
@@ -153,27 +156,37 @@ export class ReadableTee extends Readable {
             if (this._collecting) {
                 this._collecting = false
                 this._reject(err)
+                this._chunks.length = 0
             }
         })
     }
+
+    /*  push chunk to readable side and tee it into the internal buffer  */
     override push (chunk: any, encoding?: BufferEncoding): boolean {
         if (this._collecting) {
             if (chunk === null) {
                 this._collecting = false
                 this._resolve(uint8ArrayConcat(this._chunks))
+                this._chunks.length = 0
             }
             else if (chunk !== undefined)
                 this._chunks.push(chunkToBuffer(chunk))
         }
         return super.push(chunk, encoding)
     }
+
+    /*  read from readable side and notify optional read callback  */
     override read (size?: number): any {
         this._onRead?.(size ?? 0)
         return super.read(size)
     }
+
+    /*  whether data is still being collected into the buffer  */
     get collecting (): boolean {
         return this._collecting
     }
+
+    /*  stop collecting, drop collected chunks and reject the buffer  */
     stopCollecting (): void {
         if (!this._collecting)
             return

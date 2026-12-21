@@ -74,7 +74,9 @@ class Codec {
             return [ TAG_BUFFER, new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) ]
         })
         this.tags.set(TAG_BUFFER, (tag: CBOR.ITag) => {
-            return Buffer.from(tag.contents as Uint8Array)
+            if (!(tag.contents instanceof Uint8Array))
+                throw new Error("invalid CBOR tag contents for Buffer (expected byte string)")
+            return Buffer.from(tag.contents)
         })
     }
     encode (data: unknown): Uint8Array | string {

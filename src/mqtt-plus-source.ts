@@ -48,7 +48,6 @@ export class SourceTrait<T extends APISchema = APISchema> extends ServiceTrait<T
     private sourceCreditGates = new Map<string, CreditGate>()
     private sourceControllers = new Map<string, AbortController>()
     private sourceSpools      = new Map<string, Spool>()
-    private sourceRequests    = new Map<string, Set<string>>()
 
     /*  fetch state  */
     private fetchAborts       = new Map<string, (error: Error) => void>()
@@ -67,7 +66,6 @@ export class SourceTrait<T extends APISchema = APISchema> extends ServiceTrait<T
         this.sourceSpools.clear()
         this.sourceControllers.clear()
         this.sourceCreditGates.clear()
-        this.sourceRequests.clear()
         await super.destroy()
     }
 
@@ -117,6 +115,9 @@ export class SourceTrait<T extends APISchema = APISchema> extends ServiceTrait<T
         const topicS    = share !== "" ? `$share/${share}/${name}` : name
         const topicReqB = this.options.topicMake(topicS, "source-fetch-request")
         const topicReqD = this.options.topicMake(name,   "source-fetch-request", this.options.id)
+
+        /*  track in-flight request ids for cascading cleanup  */
+        const requestIds = new Set<string>()
 
         /*  remember the registration  */
         this.onRequest.set(`source-fetch-request:${name}`, async (request: SourceFetchRequest, topicName: string) => {
@@ -177,21 +178,9 @@ export class SourceTrait<T extends APISchema = APISchema> extends ServiceTrait<T
             if (request.meta)
                 info.meta = request.meta
 
-            /*  track request id under source name for cascading cleanup  */
-            let reqSet = this.sourceRequests.get(name)
-            if (!reqSet) {
-                reqSet = new Set<string>()
-                this.sourceRequests.set(name, reqSet)
-            }
-            reqSet.add(requestId)
-            reqSpool.roll(() => {
-                const current = this.sourceRequests.get(name)
-                if (current === reqSet) {
-                    current.delete(requestId)
-                    if (current.size === 0)
-                        this.sourceRequests.delete(name)
-                }
-            })
+            /*  track request id for cascading cleanup  */
+            requestIds.add(requestId)
+            reqSpool.roll(() => { requestIds.delete(requestId) })
 
             /*  ensure stream gets destroyed on abort  */
             const noopError = () => {} /*  prevent unhandled error exception  */
@@ -364,17 +353,9 @@ export class SourceTrait<T extends APISchema = APISchema> extends ServiceTrait<T
 
         /*  on source destruction, abort all in-flight requests for cascading cleanup  */
         spool.roll(() => {
-            const reqSet = this.sourceRequests.get(name)
-            if (reqSet) {
-                for (const rid of reqSet) {
-                    const ctrl = this.sourceControllers.get(rid)
-                    if (ctrl)
-                        ctrl.abort(new Error(`source "${name}" destroyed`))
-                    const gate = this.sourceCreditGates.get(rid)
-                    if (gate)
-                        gate.abort()
-                }
-                this.sourceRequests.delete(name)
+            for (const rid of requestIds) {
+                this.sourceControllers.get(rid)?.abort(new Error(`source "${name}" destroyed`))
+                this.sourceCreditGates.get(rid)?.abort()
             }
         })
 

@@ -56,20 +56,17 @@ export class EncodeTrait<T extends APISchema = APISchema> extends CodecTrait<T> 
     }
 
     /*  convert buffer to byte-based typed array  */
-    buf2arr (data: Uint8Array, type: new () => Buffer): Buffer
-    buf2arr (data: Uint8Array, type: new () => Uint8Array): Uint8Array
-    buf2arr (data: Uint8Array, type: new () => Int8Array): Int8Array
-    buf2arr <T extends Buffer | Uint8Array | Int8Array>(data: Uint8Array, cons: new (...args: any[]) => T): T {
-        let arr: T | undefined
-        const ctor: unknown = cons
-        if (ctor === Buffer)
-            arr = Buffer.from(data.buffer, data.byteOffset, data.byteLength) as T
-        else if (ctor === Uint8Array)
-            arr = data as T
-        else if (ctor === Int8Array)
-            arr = new Int8Array(data.buffer, data.byteOffset, data.byteLength) as T
+    buf2arr (data: Uint8Array, type: typeof Buffer): Buffer
+    buf2arr (data: Uint8Array, type: typeof Uint8Array): Uint8Array
+    buf2arr (data: Uint8Array, type: typeof Int8Array): Int8Array
+    buf2arr (data: Uint8Array, type: typeof Buffer | typeof Uint8Array | typeof Int8Array): Buffer | Uint8Array | Int8Array {
+        if (type === Buffer)
+            return Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+        else if (type === Uint8Array)
+            return data
+        else if (type === Int8Array)
+            return new Int8Array(data.buffer, data.byteOffset, data.byteLength)
         else
             throw new Error("invalid data type")
-        return arr
     }
 }

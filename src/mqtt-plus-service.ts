@@ -43,9 +43,11 @@ export class ServiceTrait<T extends APISchema = APISchema> extends EventTrait<T>
     /*  service state  */
     private serviceControllers = new Map<string, AbortController>()
     private pendingCalls       = new Map<string, (error: Error) => void>()
+    private serviceDestroying  = false
 
     /*  destroy trait  */
     override async destroy () {
+        this.serviceDestroying = true
         for (const controller of this.serviceControllers.values())
             controller.abort(new Error("service destroyed"))
         this.serviceControllers.clear()
@@ -299,6 +301,12 @@ export class ServiceTrait<T extends APISchema = APISchema> extends EventTrait<T>
             subscriptions and responses are dispatched by unique requestId)  */
         const responseTopic = this.options.topicMake(name, "service-call-response", this.options.id)
         await this.subscribeTopicAndSpool(spool, responseTopic, { qos: options.qos ?? 2 })
+
+        /*  sanity check lifecycle again, as destroy() might have started meanwhile  */
+        if (this.serviceDestroying) {
+            await spool.unroll()
+            throw new Error("call: instance already destroyed")
+        }
 
         /*  create promise for MQTT response handling  */
         const timerId = `service-call:${requestId}`

@@ -5,10 +5,21 @@ ChangeLog
 1.4.29 (2026-12-21)
 -------------------
 
+- IMPROVEMENT [code]: export the "LogEvent" type of the "log" event callback as part of the public API
+- IMPROVEMENT [code]: reject a "timeout" option beyond the setTimeout() maximum of 2147483647 milliseconds at construction time, as it otherwise overflowed into an immediate timeout
 - BUGFIX [code]: reject the service call promise directly when encoding the request fails, as it previously leaked the response subscription and later raised an unhandled "communication timeout" rejection
+- BUGFIX [code]: validate the contents of the CBOR Buffer tag on decoding, as a tiny crafted message could otherwise force a huge memory allocation
+- BUGFIX [code]: reject the sink push promise on a receiver error, receiver cancel or timeout during the final chunk, as it previously resolved successfully
+- BUGFIX [code]: reject the promise of emit() on lifecycle, authentication and encoding failures instead of throwing synchronously
+- BUGFIX [code]: reject a service call which raced with destroy(), as it previously never settled
+- BUGFIX [code]: ignore options explicitly set to "undefined" instead of letting them override the defaults
+- BUGFIX [code]: fix the buf2arr() overload signatures, as "buf2arr(data, Buffer)" previously failed to compile
+- BUGFIX [code]: release the collected chunks of a received stream once its buffer is settled, as they previously doubled the memory held for large payloads
 - UPDATE [infr, othr]: upgrade NPM dependencies, refresh the "vite" and "@typescript-eslint/typescript-estree" patches, and import the D2 diagram renderer from "@d2lang/d2"
 - UPDATE [docs, infr]: upgrade the D2 diagram sources to the newer syntax ("layout: sequence", "edge-group") and regenerate the SVG diagrams
+- CLEANUP [code]: remove the unused "sleep" and "timeout" helpers of TimerTrait
 - REFACTOR [code]: resolve the parameters of the overloaded event/service/source/sink registration methods through a single shared helper, so the object-based and positional API cannot drift apart
+- REFACTOR [code]: simplify the positional argument parsing of run() and the in-flight source request tracking, and derive the parsed message types from the Valibot schemas
 
 1.4.28 (2026-08-22)
 -------------------

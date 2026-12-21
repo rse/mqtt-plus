@@ -69,12 +69,12 @@ export class OptionsTrait<_T extends APISchema = APISchema> {
                     peerId:    m[3] === "any" ? undefined : m[3]
                 } : null
             },
-            ...options
+            ...Object.fromEntries(Object.entries(options).filter(([ , value ]) => value !== undefined))
         }
 
         /*  sanity check numeric option ranges  */
-        if (!(Number.isFinite(this.options.timeout) && this.options.timeout > 0))
-            throw new Error("options: \"timeout\" must be a positive number")
+        if (!(Number.isFinite(this.options.timeout) && this.options.timeout > 0 && this.options.timeout <= 2 ** 31 - 1))
+            throw new Error("options: \"timeout\" must be a positive number of at most 2147483647 milliseconds")
         if (!(Number.isInteger(this.options.chunkSize) && this.options.chunkSize > 0))
             throw new Error("options: \"chunkSize\" must be a positive integer")
         if (!(Number.isInteger(this.options.chunkCredit) && this.options.chunkCredit >= 0))

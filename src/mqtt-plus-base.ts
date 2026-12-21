@@ -229,7 +229,7 @@ export class BaseTrait<T extends APISchema = APISchema> extends TraceTrait<T> {
         message: string | Uint8Array,
         options: IClientPublishOptions = {}
     ) {
-        /*  determine buffer  */
+        /*  log publish operation  */
         if (typeof message === "string")
             this.log("info", `publishing to MQTT topic "${topic}" (type: string, length: ${message.length} chars)`)
         else

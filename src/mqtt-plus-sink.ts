@@ -825,8 +825,7 @@ export class SinkTrait<T extends APISchema = APISchema> extends SourceTrait<T> {
 
             /*  wait for terminal sink response  */
             refreshTimeout()
-            if (!pushFinalized)
-                await pushFinalize
+            await pushFinalize
         }
         catch (err: unknown) {
             const error = ensureError(err)
