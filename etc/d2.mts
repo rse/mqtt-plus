@@ -23,7 +23,7 @@
 */
 
 import fs     from "node:fs"
-import { D2 } from "@terrastruct/d2"
+import { D2 } from "@d2lang/d2"
 
 try {
     const d2 = new D2()
