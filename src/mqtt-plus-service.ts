@@ -85,24 +85,7 @@ export class ServiceTrait<T extends APISchema = APISchema> extends EventTrait<T>
             throw new Error("service: instance already destroyed")
 
         /*  determine actual parameters  */
-        let name:     K
-        let callback: WithInfo<T[K], InfoService>
-        let options:  Partial<IClientSubscribeOptions> = {}
-        let share     = this.options.share
-        let auth:     AuthOption | undefined
-        if (typeof nameOrConfig === "object" && nameOrConfig !== null && "name" in nameOrConfig) {
-            /*  object-based API  */
-            name     = nameOrConfig.name
-            callback = nameOrConfig.callback
-            options  = nameOrConfig.options ?? {}
-            share    = nameOrConfig.share   ?? this.options.share
-            auth     = nameOrConfig.auth
-        }
-        else {
-            /*  positional API  */
-            name     = nameOrConfig
-            callback = args[0]
-        }
+        const { name, callback, options, share, auth } = this.registrationParams(nameOrConfig, args)
 
         /*  sanity check callback  */
         if (typeof callback !== "function")
@@ -375,26 +358,22 @@ export class ServiceTrait<T extends APISchema = APISchema> extends EventTrait<T>
             spool.roll(() => { this.onResponse.delete(`service-call-response:${requestId}`) })
         })
 
-        /*  generate encoded message  */
-        const auth      = this.authenticate()
-        const metaStore = this.metaStore(meta)
-        const qos       = options.qos ?? 2
-        const request   = this.msg.makeServiceCallRequest(requestId, name, params,
-            this.options.id, receiver, auth, metaStore, qos)
-        const message   = this.codec.encode(request)
-
-        /*  generate corresponding MQTT topic  */
-        const topic = this.options.topicMake(name, "service-call-request", receiver)
-
-        /*  publish message to MQTT topic  */
+        /*  generate encoded message and publish it to MQTT topic
+            (NOTICE: inside the "try", as the promise has to be settled on any failure)  */
         try {
+            const auth      = this.authenticate()
+            const metaStore = this.metaStore(meta)
+            const qos       = options.qos ?? 2
+            const request   = this.msg.makeServiceCallRequest(requestId, name, params,
+                this.options.id, receiver, auth, metaStore, qos)
+            const message   = this.codec.encode(request)
+            const topic     = this.options.topicMake(name, "service-call-request", receiver)
             await run(`publish service request as MQTT message to topic "${topic}"`, () =>
                 this.publishToTopic(topic, message, { ...options, qos }))
         }
         catch (err: unknown) {
             if (settle())
                 rejectPromise(err)
-            return promise
         }
 
         return promise

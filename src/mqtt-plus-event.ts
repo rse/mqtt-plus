@@ -78,24 +78,7 @@ export class EventTrait<T extends APISchema = APISchema> extends AuthTrait<T> {
             throw new Error("event: instance already destroyed")
 
         /*  determine actual parameters  */
-        let name:     K
-        let callback: WithInfo<T[K], InfoEvent>
-        let options:  Partial<IClientSubscribeOptions> = {}
-        let share     = this.options.share
-        let auth:     AuthOption | undefined
-        if (typeof nameOrConfig === "object" && nameOrConfig !== null && "name" in nameOrConfig) {
-            /*  object-based API  */
-            name     = nameOrConfig.name
-            callback = nameOrConfig.callback
-            options  = nameOrConfig.options ?? {}
-            share    = nameOrConfig.share   ?? this.options.share
-            auth     = nameOrConfig.auth
-        }
-        else {
-            /*  positional API  */
-            name     = nameOrConfig
-            callback = args[0]
-        }
+        const { name, callback, options, share, auth } = this.registrationParams(nameOrConfig, args)
 
         /*  sanity check callback  */
         if (typeof callback !== "function")

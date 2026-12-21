@@ -2,6 +2,12 @@
 ChangeLog
 =========
 
+1.4.29 (2026-12-21)
+-------------------
+
+- BUGFIX [code]: reject the service call promise directly when encoding the request fails, as it previously leaked the response subscription and later raised an unhandled "communication timeout" rejection
+- REFACTOR [code]: resolve the parameters of the overloaded event/service/source/sink registration methods through a single shared helper, so the object-based and positional API cannot drift apart
+
 1.4.28 (2026-08-22)
 -------------------
 

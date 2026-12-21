@@ -34,7 +34,8 @@ import { nanoid }                       from "nanoid"
 import type { APISchema, Registration } from "./mqtt-plus-api"
 import type { Message }                 from "./mqtt-plus-msg"
 import type { APIOptions }              from "./mqtt-plus-options"
-import { TraceTrait }                   from "./mqtt-plus-trace"
+import type { AuthOption }              from "./mqtt-plus-auth"
+import { TraceTrait }                  from "./mqtt-plus-trace"
 import { Spool, ensureError }           from "./mqtt-plus-error"
 import { PLazy }                        from "./mqtt-plus-util"
 
@@ -126,6 +127,45 @@ export class BaseTrait<T extends APISchema = APISchema> extends TraceTrait<T> {
         this._mqtt.off("message", this._messageHandler)
         this.onRequest.clear()
         this.onResponse.clear()
+    }
+
+    /*  determine actual parameters of an overloaded registration method  */
+    protected registrationParams<N extends string, C> (
+        nameOrConfig: N | {
+            name:      N,
+            callback:  C,
+            options?:  Partial<IClientSubscribeOptions>,
+            share?:    string,
+            auth?:     AuthOption
+        },
+        args:          any[]
+    ): {
+        name:          N,
+        callback:      C,
+        options:       Partial<IClientSubscribeOptions>,
+        share:         string,
+        auth:          AuthOption | undefined
+    } {
+        if (typeof nameOrConfig === "object" && nameOrConfig !== null && "name" in nameOrConfig) {
+            /*  object-based API  */
+            return {
+                name:     nameOrConfig.name,
+                callback: nameOrConfig.callback,
+                options:  nameOrConfig.options ?? {},
+                share:    nameOrConfig.share   ?? this.options.share,
+                auth:     nameOrConfig.auth
+            }
+        }
+        else {
+            /*  positional API  */
+            return {
+                name:     nameOrConfig,
+                callback: args[0],
+                options:  {},
+                share:    this.options.share,
+                auth:     undefined
+            }
+        }
     }
 
     /*  create a registration for subsequent destruction  */
