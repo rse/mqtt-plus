@@ -191,7 +191,9 @@ describe("MQTT+ Miscellaneous", function () {
         this.slow(2000)
         this.timeout(2000)
 
-        /*  forge a service call response which is mislabeled for a foreign receiver  */
+        /*  forge a service call response which is mislabeled for a foreign receiver
+            (on a separate connection, to not interfere with the subscriptions of MQTT+)  */
+        const forger        = await MQTT.connectAsync("mqtt://127.0.0.1:1883", { clientId: "forger" })
         const requestTopic  = "example/server/hello/service-call-request/any"
         const responseTopic = "example/server/hello/service-call-response/client"
         const onMessage = (topic: string, payload: Buffer) => {
@@ -207,10 +209,10 @@ describe("MQTT+ Miscellaneous", function () {
                 sender:   "server",
                 receiver: "foreign-client"
             }
-            ctx.mqttS.publish(responseTopic, Buffer.from(CBOR.encode(response)), { qos: 2 })
+            forger.publish(responseTopic, Buffer.from(CBOR.encode(response)), { qos: 2 })
         }
-        ctx.mqttS.on("message", onMessage)
-        await ctx.mqttS.subscribeAsync(requestTopic, { qos: 2 })
+        forger.on("message", onMessage)
+        await forger.subscribeAsync(requestTopic, { qos: 2 })
 
         /*  perform the service call  */
         const result = await ctx.apiC.call("example/server/hello", "world", 42)
@@ -218,8 +220,7 @@ describe("MQTT+ Miscellaneous", function () {
             .catch((err: Error) => `error: ${err.message}`)
 
         /*  cleanup (before asserting, as the forging must not leak into subsequent test cases)  */
-        await ctx.mqttS.unsubscribeAsync(requestTopic)
-        ctx.mqttS.off("message", onMessage)
+        await forger.endAsync()
 
         /*  ensure the mislabeled response was dropped and the call hence ran into its timeout  */
         expect(result).to.be.equal("error: communication timeout")
